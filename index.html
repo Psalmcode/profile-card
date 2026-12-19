@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer profile card</title>
+<meta name="claude:search" content="A responsive developer profile card in a dark, terminal-flavoured style. It shows a name and role, a row of tech stack chips, one featured project with a badge, social icon links and a hire_me() button that copies an email address. The card tilts and glows under the pointer. Also called a developer portfolio card or GitHub-style profile card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ==========================================================================
+   Developer profile card  ·  vanilla HTML + CSS + JS, no dependencies
+   Layout idea: one fluid card, sized by its own container, so it behaves the
+   same on a phone, in a sidebar, or centred on a desktop page.
+   ========================================================================== */
+
+:root {
+  /* palette */
+  --bg:        #05080c;
+  --card:      #0b1118;
+  --panel:     #0f1822;
+  --line:      #1a2531;
+  --line-hi:   #263545;
+  --text:      #e9f0f7;
+  --muted:     #93a1b0;
+  --dim:       #738295;
+  --accent:    #2dd4bf;
+  --accent-ink:#031a17;
+  --hot:       #ff7a7a;
+
+  /* type */
+  --sans: "Sora", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* how wide the card may grow. Change this one value to resize it. */
+  --card-max: 480px;
+
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ---------- page stage (only here to show the card off) ---------- */
+
+.stage {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(60% 50% at 15% 0%,  rgba(45, 212, 191, .10), transparent 70%),
+    radial-gradient(50% 40% at 90% 100%, rgba(255, 122, 122, .06), transparent 70%),
+    var(--bg);
+}
+
+#root {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+}
+
+/* ---------- the card ---------- */
+
+.card {
+  --mx: 50%;
+  --my: 0%;
+  position: relative;
+  width: min(100%, var(--card-max));
+  container: card / inline-size;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 55% at 0% 0%, rgba(45, 212, 191, .07), transparent 60%),
+    linear-gradient(180deg, #0e161e, var(--card));
+  box-shadow:
+    0 40px 80px -40px rgba(0, 0, 0, .9),
+    0 0 70px -35px rgba(45, 212, 191, .45);
+  overflow: hidden;
+  transition: transform .5s cubic-bezier(.2, .7, .2, 1);
+}
+
+/* pointer spotlight (position is set from JS) */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(340px circle at var(--mx) var(--my), rgba(45, 212, 191, .10), transparent 60%);
+  opacity: 0;
+  transition: opacity .35s;
+  pointer-events: none;
+}
+.card:hover::before { opacity: 1; }
+.card.is-tilting { transition: transform .12s ease-out; }
+
+.card__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+
+/* ---------- header ---------- */
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 1px solid rgba(45, 212, 191, .55);
+  background: linear-gradient(135deg, rgba(45, 212, 191, .28), rgba(45, 212, 191, .04));
+  box-shadow: 0 0 24px -6px rgba(45, 212, 191, .55);
+  color: var(--accent);
+  font: 700 26px/1 var(--sans);
+  text-shadow: 0 0 14px rgba(45, 212, 191, .8);
+}
+
+.who { min-width: 0; }
+
+.name {
+  font: 700 26px/1.15 var(--sans);
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+
+.role {
+  margin-top: 4px;
+  font: 500 13px/1.4 var(--mono);
+  color: var(--accent);
+}
+
+/* ---------- sections ---------- */
+
+.label {
+  margin-bottom: 10px;
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 7px 12px;
+  border: 1px solid var(--line-hi);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .025);
+  font: 500 12.5px/1 var(--mono);
+  color: #cfd9e3;
+  transition: border-color .2s, color .2s, transform .2s, background .2s;
+}
+.chip:hover {
+  border-color: rgba(45, 212, 191, .6);
+  background: rgba(45, 212, 191, .08);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+/* ---------- featured project ---------- */
+
+.project {
+  position: relative;
+  display: block;
+  padding: 16px 16px 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: inset 2px 0 0 var(--accent);
+  transition: border-color .2s, background .2s, transform .2s;
+}
+.project:hover {
+  border-color: var(--line-hi);
+  background: #121d28;
+}
+
+.project__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding-right: 28px; /* room for the arrow */
+}
+
+.project__title {
+  font: 600 17px/1.2 var(--sans);
+}
+
+.badge {
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 122, 122, .4);
+  border-radius: 6px;
+  background: rgba(255, 122, 122, .1);
+  font: 500 10.5px/1 var(--mono);
+  color: var(--hot);
+  white-space: nowrap;
+}
+
+.project__go {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 18px;
+  height: 18px;
+  color: var(--dim);
+  transition: color .2s, transform .2s;
+}
+.project:hover .project__go {
+  color: var(--accent);
+  transform: translate(2px, -2px);
+}
+
+.project__desc {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 14px;
+  font: 500 11.5px/1.2 var(--mono);
+  color: var(--accent);
+}
+
+/* ---------- footer ---------- */
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.socials { display: flex; gap: 8px; }
+
+.social {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-hi);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .025);
+  color: var(--muted);
+  transition: color .2s, border-color .2s, background .2s, transform .2s;
+}
+.social svg { width: 17px; height: 17px; }
+.social:hover {
+  color: var(--accent);
+  border-color: rgba(45, 212, 191, .6);
+  background: rgba(45, 212, 191, .08);
+  transform: translateY(-2px);
+}
+
+.cta {
+  display: inline-block;
+  padding: 11px 18px;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid rgba(45, 212, 191, .5);
+  border-radius: 10px;
+  background: rgba(45, 212, 191, .08);
+  font: 600 13px/1 var(--mono);
+  color: var(--accent);
+  cursor: pointer;
+  transition: background .2s, color .2s, box-shadow .2s, transform .2s;
+}
+.cta:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 8px 28px -8px rgba(45, 212, 191, .8);
+}
+.cta:active { transform: scale(.97); }
+
+/* ---------- responsive: the card reacts to its own width ---------- */
+
+@container card (min-width: 440px) {
+  .card__body { padding: 30px; gap: 28px; }
+  .avatar { width: 64px; height: 64px; font-size: 30px; }
+  .name { font-size: 30px; }
+  .project { padding: 18px 18px 18px 20px; }
+  .project__title { font-size: 18px; }
+  .project__desc { font-size: 13.5px; }
+}
+
+@container card (max-width: 340px) {
+  .card__body { padding: 18px; gap: 20px; }
+  .head { gap: 12px; }
+  .avatar { width: 48px; height: 48px; font-size: 22px; }
+  .name { font-size: 22px; }
+  .foot { flex-direction: column; align-items: stretch; }
+  .socials { justify-content: center; }
+  .cta { width: 100%; padding: 13px 18px; }
+}
+
+/* ---------- toast ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  max-width: calc(100vw - 32px);
+  padding: 11px 16px;
+  border: 1px solid rgba(45, 212, 191, .5);
+  border-radius: 10px;
+  background: #0d1b1e;
+  font: 500 12.5px/1.4 var(--mono);
+  color: var(--text);
+  transform: translate(-50%, 16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s, transform .25s;
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- entrance (ends fully visible) ---------- */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.reveal {
+  animation: rise .55s cubic-bezier(.2, .7, .2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+
+<body>
+  <main class="stage">
+    <div id="root"></div>
+    <noscript><p>Turn on JavaScript to see the profile card.</p></noscript>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==========================================================================
+   1. YOUR DETAILS. Edit this object and the card updates itself.
+   (project.url is the link the featured project opens, so point it at the live site.)
+   ========================================================================== */
+const PROFILE = {
+  name: "Samson",
+  role: "Front-End Developer",
+  email: "akindahunsisamson25@gmail.com",
+  emailSubject: "Let's work together",
+  emailBody: "Hi Samson,\n\nI saw your profile card and I'd like to talk about working together.\n\n",
+
+  stack: ["HTML", "CSS", "JS", "React", "Tailwind"],
+
+  project: {
+    title: "CTC-WEBSITE",
+    badge: "Uniquely designed",
+    description:
+      "A full-page professional portfolio website for an Ireland ambassador, built with a simple stack: HTML, CSS and JS.",
+    tags: ["Front-End", "HTML + CSS + JS"],
+    url: "https://ctc-portfolio-website.vercel.app/"
+  },
+
+  socials: [
+    { label: "GitHub",   icon: "github",   url: "https://github.com/Psalmcode" },
+    { label: "LinkedIn", icon: "linkedin", url: "https://www.linkedin.com/in/akindahunsisamson/" },
+    { label: "X",        icon: "x",        url: "https://x.com/AkindahunsiSam1" }
+  ]
+};
+
+/* ==========================================================================
+   2. Icons (inline SVG, they inherit the text colour)
+   ========================================================================== */
+const ICONS = {
+  github:
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>',
+  linkedin:
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>',
+  x:
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>',
+  arrow:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>'
+};
+
+/* ==========================================================================
+   3. Tiny DOM helper: h("div", { class: "x" }, child, child…)
+   Text goes in via textContent, so nothing in PROFILE is parsed as HTML.
+   ========================================================================== */
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else if (key === "html") node.innerHTML = value; // trusted ICONS only
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+/* ==========================================================================
+   4. The component
+   ========================================================================== */
+function createProfileCard(data) {
+  const { name, role, stack, project, socials, email, emailSubject = "Hello", emailBody = "" } = data;
+
+  const header = h("header", { class: "head reveal", style: "--i:0" },
+    h("div", { class: "avatar", "aria-hidden": "true", text: name.charAt(0).toUpperCase() }),
+    h("div", { class: "who" },
+      h("h1", { class: "name", id: "profile-name", text: name }),
+      h("p", { class: "role", text: `// ${role}` })
+    )
+  );
+
+  const stackSection = h("section", { class: "reveal", style: "--i:1", "aria-labelledby": "stack-label" },
+    h("h2", { class: "label", id: "stack-label", text: "Current stack" }),
+    h("ul", { class: "chips" },
+      ...stack.map((tech) => h("li", { class: "chip", text: tech }))
+    )
+  );
+
+  const projectSection = h("section", { class: "reveal", style: "--i:2", "aria-labelledby": "project-label" },
+    h("h2", { class: "label", id: "project-label", text: "Featured project" }),
+    h("a", { class: "project", href: project.url, target: "_blank", rel: "noopener noreferrer" },
+      h("div", { class: "project__top" },
+        h("h3", { class: "project__title", text: project.title }),
+        project.badge && h("span", { class: "badge", text: project.badge })
+      ),
+      h("span", { class: "project__go", html: ICONS.arrow }),
+      h("p", { class: "project__desc", text: project.description }),
+      h("ul", { class: "tags" },
+        ...project.tags.map((tag) => h("li", { text: `+ ${tag}` }))
+      )
+    )
+  );
+
+  // opens the visitor's email app with a drafted message to you
+  const mailto =
+    `mailto:${email}` +
+    `?subject=${encodeURIComponent(emailSubject)}` +
+    `&body=${encodeURIComponent(emailBody)}`;
+
+  const cta = h("a", {
+    class: "cta",
+    href: mailto,
+    onclick: () => showToast(`Opening your email app. No luck? Write to ${email}`),
+    text: "hire_me()"
+  });
+
+  const footer = h("footer", { class: "foot reveal", style: "--i:3" },
+    h("ul", { class: "socials" },
+      ...socials.map((s) =>
+        h("li", {},
+          h("a", {
+            class: "social",
+            href: s.url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            "aria-label": `${name} on ${s.label}`,
+            html: ICONS[s.icon]
+          })
+        )
+      )
+    ),
+    cta
+  );
+
+  return h("article", { class: "card", "aria-labelledby": "profile-name" },
+    h("div", { class: "card__body" }, header, stackSection, projectSection, footer)
+  );
+}
+
+/* ==========================================================================
+   5. Behaviour
+   ========================================================================== */
+
+// Toast: a small confirmation message at the bottom of the screen
+let toastTimer;
+
+function showToast(message) {
+  let toastEl = document.getElementById("toast");
+  if (!toastEl) {
+    // the toast element is created on demand if the HTML panel doesn't have one
+    toastEl = h("div", { class: "toast", id: "toast", role: "status", "aria-live": "polite" });
+    document.body.append(toastEl);
+  }
+  toastEl.textContent = message;
+  toastEl.classList.add("is-on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("is-on"), 2600);
+}
+
+// Pointer spotlight + gentle tilt (mouse only, skipped for reduced motion)
+function enableTilt(card) {
+  const hasMouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (!hasMouse) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let frame = 0;
+
+  card.addEventListener("pointermove", (e) => {
+    const box = card.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width;
+    const y = (e.clientY - box.top) / box.height;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      card.style.setProperty("--mx", `${x * 100}%`);
+      card.style.setProperty("--my", `${y * 100}%`);
+      if (calm) return;
+      card.classList.add("is-tilting");
+      card.style.transform =
+        `perspective(900px) rotateX(${(0.5 - y) * 6}deg) rotateY(${(x - 0.5) * 8}deg)`;
+    });
+  });
+
+  card.addEventListener("pointerleave", () => {
+    cancelAnimationFrame(frame);
+    card.classList.remove("is-tilting");
+    card.style.transform = "";
+  });
+}
+
+/* ==========================================================================
+   6. Mount
+   ========================================================================== */
+function mount() {
+  let root = document.getElementById("root");
+  if (!root) {
+    // HTML panel empty or missing: build the page wrapper here instead
+    root = h("div", { id: "root" });
+    document.body.append(h("main", { class: "stage" }, root));
+  }
+  const card = createProfileCard(PROFILE);
+  root.append(card);
+  enableTilt(card);
+}
+
+// works whether the script runs in the head or at the end of the body
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", mount);
+} else {
+  mount();
+}
+</script>
+</body>
+</html>
